@@ -1559,11 +1559,65 @@ window.onload = function () {
     const paintMat = new THREE.MeshPhongMaterial({ color: opts.color || 0xdc2626, shininess: 110 });
     const chrome = new THREE.MeshPhongMaterial({ color: 0xe2e8f0, shininess: 140 });
     if (opts.type === 'gt650') {
-      for (const wz of [-0.95, 0.95]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 14), mat(0x111827)); t.rotation.z = Math.PI / 2; t.position.set(0, 0.42, wz); g.add(t); }
-      const eng = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.62), chrome); eng.position.set(0, 0.56, 0); g.add(eng);
-      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.78), paintMat); tank.position.set(0, 0.95, 0.18); g.add(tank);
-      const rTorso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.28), mat(0x0f172a)); rTorso.position.set(0, 1.28, -0.15); rTorso.rotation.x = 0.28; g.add(rTorso);
-      const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat(0xb91c1c)); rHead.position.set(0, 1.72, 0.05); g.add(rHead);
+      const gtBody = new THREE.Group();
+      // Static tires with chrome alloy rims (zero wobble!)
+      for (const wz of [-1.0, 1.0]) {
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.16, 18), mat(0x111827));
+        tire.rotation.z = Math.PI / 2; tire.position.set(0, 0.44, wz); gtBody.add(tire);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.18, 16), chrome);
+        rim.rotation.z = Math.PI / 2; rim.position.set(0, 0.44, wz); gtBody.add(rim);
+      }
+      // Front forks + rear shock struts
+      for (const fx of [-0.14, 0.14]) {
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.95, 8), chrome);
+        fork.position.set(fx, 0.78, 0.82); fork.rotation.x = -0.35; gtBody.add(fork);
+        const shock = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 8), mat(0x334155));
+        shock.position.set(fx * 1.15, 0.62, -0.78); shock.rotation.x = 0.4; gtBody.add(shock);
+      }
+      // Twin-cylinder 648cc chrome engine block + twin upswept chrome exhaust pipes
+      const eng = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.68), chrome); eng.position.set(0, 0.56, 0.0); gtBody.add(eng);
+      for (const ex of [-0.28, 0.28]) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.062, 1.35, 10), chrome);
+        pipe.rotation.x = Math.PI / 2 - 0.14; pipe.position.set(ex, 0.46, -0.62); gtBody.add(pipe);
+      }
+      // Sculpted cafe-racer fuel tank + quilted brown seat + chrome tail hump
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.84), paintMat); tank.position.set(0, 0.98, 0.18); gtBody.add(tank);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.66), mat(0x78350f)); seat.position.set(0, 0.89, -0.48); gtBody.add(seat);
+      const hump = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), paintMat); hump.position.set(0, 0.93, -0.82); gtBody.add(hump);
+      // Clip-on handlebars, round LED headlamp & twin-pod analog meter console
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.78, 8), mat(0x1e293b));
+      bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.12, 0.66); gtBody.add(bar);
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.16, 14), chrome);
+      lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 1.06, 0.96); gtBody.add(lamp);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.125, 14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      lens.position.set(0, 1.06, 1.05); gtBody.add(lens);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      tail.position.set(0, 0.88, -1.04); gtBody.add(tail);
+      // Rider in black leather jacket & red cafe-racer helmet
+      const rTorso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.28), mat(0x0f172a)); rTorso.position.set(0, 1.3, -0.18); rTorso.rotation.x = 0.3; gtBody.add(rTorso);
+      const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), mat(0xb91c1c)); rHead.position.set(0, 1.74, 0.06); gtBody.add(rHead);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.1), mat(0x0f172a)); visor.position.set(0, 1.74, 0.22); gtBody.add(visor);
+      g.add(gtBody);
+
+      // Optional auto-load for a lightweight custom `bike.glb` dropped next to index.html on GitHub Pages!
+      if (typeof THREE.GLTFLoader === 'function') {
+        try {
+          new THREE.GLTFLoader().load('bike.glb', (gltf) => {
+            const m = gltf.scene;
+            const box = new THREE.Box3().setFromObject(m);
+            const sz = new THREE.Vector3(); box.getSize(sz);
+            const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+            const s = 2.35 / maxDim;
+            m.scale.setScalar(s);
+            const box2 = new THREE.Box3().setFromObject(m);
+            const ctr = new THREE.Vector3(); box2.getCenter(ctr);
+            m.position.set(-ctr.x, -box2.min.y, -ctr.z);
+            if (sz.x > sz.z) m.rotation.y = Math.PI / 2;
+            gtBody.visible = false; g.add(m);
+            showToast('🏍️ Custom Cafe Racer (bike.glb) ലോഡ് ചെയ്തു!');
+          }, undefined, () => { /* Fallback silently to upgraded built-in GT 650 */ });
+        } catch (_) {}
+      }
     } else if (opts.type === 'bus') {
       const body = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.45, 7.4), mat(0xf8fafc)); body.position.y = 1.78; g.add(body);
       const skirt = new THREE.Mesh(new THREE.BoxGeometry(3.18, 0.95, 7.48), paintMat); skirt.position.y = 0.95; g.add(skirt);
@@ -1598,60 +1652,6 @@ window.onload = function () {
   }
 
   let activeVehicle = registerVehicle({ name: 'കോണ്ടിനെന്റൽ GT 650', type: 'gt650', color: 0xb91c1c, axis: 'park', x: 3.2, z: 12 });
-
-  // Load the player's custom GLB motorcycle. Keep the original vehicle group so
-  // all existing driving, steering, collision and camera logic continues to work.
-  (function loadCustomPlayerBike() {
-    if (!THREE.GLTFLoader) {
-      console.warn('GLTFLoader unavailable; using the built-in GT650 model.');
-      return;
-    }
-    const loader = new THREE.GLTFLoader();
-    loader.load('./bike.glb', function (gltf) {
-      const model = gltf.scene;
-      model.traverse(function (obj) {
-        if (obj.isMesh) {
-          obj.frustumCulled = true;
-          if (obj.material) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach(function (m) {
-              if (m.map) m.map.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
-            });
-          }
-        }
-      });
-
-      // Fit the model to the existing motorcycle size and place its wheels on ground.
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      bounds.getSize(size);
-      const horizontalLength = Math.max(size.x, size.z);
-      if (!Number.isFinite(horizontalLength) || horizontalLength <= 0) {
-        console.warn('Custom bike model has invalid dimensions; using built-in GT650.');
-        return;
-      }
-      model.scale.setScalar(2.15 / horizontalLength);
-      model.updateMatrixWorld(true);
-      const fittedBounds = new THREE.Box3().setFromObject(model);
-      const center = fittedBounds.getCenter(new THREE.Vector3());
-      model.position.x -= center.x;
-      model.position.z -= center.z;
-      model.position.y -= fittedBounds.min.y;
-
-      // Remove only the placeholder GT650 meshes; preserve upgrade attachment groups.
-      activeVehicle.group.children.slice().forEach(function (child) {
-        if (child !== activeVehicle.modKit && child !== activeVehicle.modExh) {
-          activeVehicle.group.remove(child);
-        }
-      });
-      activeVehicle.group.add(model);
-      activeVehicle.name = 'എന്റെ സ്വന്തം ബൈക്ക്';
-      console.log('Custom bike loaded successfully.');
-    }, undefined, function (error) {
-      console.warn('Could not load ./bike.glb; using built-in GT650.', error);
-    });
-  })();
   registerVehicle({ name: 'സ്വന്തം ഓട്ടോറിക്ഷ', type: 'auto', color: 0xfacc15, axis: 'park', x: 7.4, z: 12 });
   registerVehicle({ name: 'പൊൻമുടി ബസ്', type: 'bus', color: 0x059669, axis: 'park', x: -72, z: -30 });
   registerVehicle({ name: 'മൂന്നാർ ബസ്', type: 'bus', color: 0x0284c7, axis: 'park', x: -61, z: -30 });
@@ -1668,6 +1668,25 @@ window.onload = function () {
   const legR = new THREE.Group(); legR.position.set(0.15, 0.82, 0); const rm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), mat(0x1e293b)); rm.position.y = -0.39; legR.add(rm); player.add(legR);
   const armL = new THREE.Group(); armL.position.set(-0.39, 1.48, 0); const alm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.18), mat(0x0284c7)); alm.position.y = -0.28; armL.add(alm); player.add(armL);
   const armR = new THREE.Group(); armR.position.set(0.39, 1.48, 0); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.18), mat(0x0284c7)); arm.position.y = -0.28; armR.add(arm); player.add(armR);
+  // Auto-load custom 3D player character (`character.glb`) when placed next to index.html!
+  if (typeof THREE.GLTFLoader === 'function') {
+    try {
+      new THREE.GLTFLoader().load('character.glb', (gltf) => {
+        const cm = gltf.scene;
+        const box = new THREE.Box3().setFromObject(cm);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        const s = 1.82 / (sz.y || 1);
+        cm.scale.setScalar(s);
+        const b2 = new THREE.Box3().setFromObject(cm);
+        const ctr = new THREE.Vector3(); b2.getCenter(ctr);
+        cm.position.set(-ctr.x, -b2.min.y, -ctr.z);
+        // Hide blocky fallback parts while keeping player group & movement intact
+        torso.visible = false; head.visible = false; legL.visible = false; legR.visible = false; armL.visible = false; armR.visible = false;
+        player.add(cm);
+        showToast('🧍 Custom 3D ക്യാരക്ടർ (character.glb) ലോഡ് ചെയ്തു!');
+      }, undefined, () => { /* Fallback silently to built-in player mesh */ });
+    } catch (_) {}
+  }
   player.visible = false; scene.add(player);
 
   // ==========================================================
