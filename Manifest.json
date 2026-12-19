@@ -1,0 +1,9 @@
+{
+  "name": "എന്റെ നാട്",
+  "short_name": "എന്റെ നാട്",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#020617",
+  "theme_color": "#0c4a6e"
+}
